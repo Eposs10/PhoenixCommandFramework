@@ -21,3 +21,21 @@ updates:
         applies-to: version-updates
         update-types:
           - "major"
+  - package-ecosystem: "maven" # See documentation for possible values
+    target-branch: "dev"
+    directory: "/" # Location of package manifests
+    schedule:
+      interval: "daily"
+    assignees:
+      - "Eposs10"
+    groups:
+      dev_minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+      dev_major:
+        applies-to: version-updates
+        update-types:
+          - "major"
+
