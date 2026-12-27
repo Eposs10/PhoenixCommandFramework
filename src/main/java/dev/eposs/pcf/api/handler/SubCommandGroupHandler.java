@@ -1,6 +1,7 @@
 package dev.eposs.pcf.api.handler;
 
 import dev.eposs.pcf.api.PCF;
+import dev.eposs.pcf.api.exception.HandlerException;
 import dev.eposs.pcf.api.registry.SubCommandHandlerRegistry;
 import dev.eposs.pcf.internal.InteractionHandler;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
@@ -12,17 +13,23 @@ import java.util.Optional;
 
 public abstract class SubCommandGroupHandler implements InteractionHandler<SlashCommandInteractionEvent> {
 
-    private final SubCommandHandlerRegistry subCommandHandlerRegistry = new SubCommandHandlerRegistry();
-
-    public SubCommandGroupHandler() {
-        subCommandHandlerRegistry.registerAll(getSubCommands());
-    }
+    private SubCommandHandlerRegistry subCommandHandlerRegistry;
 
     public abstract SubcommandGroupData getSubcommandGroupData();
 
     public abstract List<SubCommandHandler> getSubCommands();
 
+    /// Initializes the sub-command registry on first use.
+    /// Lazy initialization avoids calling abstract methods from the constructor,
+    /// when subclass fields are not yet initialized.
+    private synchronized void initialize() {
+        if (subCommandHandlerRegistry != null) return;
+        subCommandHandlerRegistry = new SubCommandHandlerRegistry();
+        subCommandHandlerRegistry.registerAll(getSubCommands());
+    }
+
     public List<SubcommandData> getSubCommandData() {
+        initialize();
         return subCommandHandlerRegistry.getSubCommandData();
     }
 
@@ -30,14 +37,16 @@ public abstract class SubCommandGroupHandler implements InteractionHandler<Slash
     ///
     /// @param pcf   the [PCF] instance
     /// @param event the slash command interaction
-    /// @throws Exception if the sub-command execution throws
+    /// @throws HandlerException if there is an exception in the default handler
+    /// @throws Exception        if the sub-command execution throws
     @Override
     public void execute(PCF pcf, SlashCommandInteractionEvent event) throws Exception {
+        initialize();
         String name = event.getSubcommandName();
         if (name == null) return;
 
         Optional<SubCommandHandler> subCommand = subCommandHandlerRegistry.getByID(name);
         if (subCommand.isPresent()) subCommand.get().execute(pcf, event);
-        else throw new IllegalArgumentException("Sub-command not found: " + name);
+        else throw new HandlerException("Sub-command not found: " + name);
     }
 }
