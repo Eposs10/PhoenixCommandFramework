@@ -16,6 +16,7 @@ public abstract class AbstractRegistry<T extends InteractionHandler<?>> {
 
     public Optional<T> getByID(String id) {
         if (id == null || id.isEmpty()) return Optional.empty();
+        // O(n) based on number of handlers, could maybe be improved
         return handlers.entrySet().stream()
                 .filter(entry -> id.startsWith(entry.getKey()))
                 .map(Map.Entry::getValue)

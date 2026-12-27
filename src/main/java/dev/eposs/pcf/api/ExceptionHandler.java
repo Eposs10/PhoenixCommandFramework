@@ -14,12 +14,9 @@ public interface ExceptionHandler {
     /// @param e     the exception that occurred during event processing, must not be null
     /// @param event the reply callback associated with the event, used to notify the user, must not be null
     default void handleException(Exception e, @NotNull IReplyCallback event) {
-        PCF.LOGGER.error(e.getMessage(), e);
+        PCF.LOGGER.error("Error while handling interaction", e);
 
-        String msg = """
-                There was an %s handling your request.
-                %s
-                """.formatted(e.getClass().getSimpleName(), e.getMessage());
+        String msg = "There was an error handling your request. Please try again later.";
 
         if (event.isAcknowledged()) {
             InteractionHook hook = event.getHook();
