@@ -14,13 +14,18 @@ import net.dv8tion.jda.api.events.session.ReadyEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class PCFEventListener extends ListenerAdapter {
-    ThreadFactory threadFactory = Thread.ofVirtual()
-            .name("PCF-Event-Thread")
-            .uncaughtExceptionHandler((t, e) -> PCF.LOGGER.error("Uncaught exception in {}", t.getName(), e))
-            .factory();
+    private final ExecutorService executor = Executors.newFixedThreadPool(
+            Math.max(2, Runtime.getRuntime().availableProcessors()),
+            runnable -> {
+                Thread thread = new Thread(runnable, "PCF-Event-Thread");
+                thread.setDaemon(true);
+                thread.setUncaughtExceptionHandler((t, e) -> PCF.LOGGER.error("Uncaught exception in {}", t.getName(), e));
+                return thread;
+            });
 
     private final PCF pcf;
     private final ExceptionHandler exceptionHandler;
@@ -61,7 +66,7 @@ public class PCFEventListener extends ListenerAdapter {
 
     @Override
     public void onSlashCommandInteraction(@NotNull SlashCommandInteractionEvent event) {
-        threadFactory.newThread(() -> {
+        executor.execute(() -> {
             PCF.LOGGER.info("{} ({}) used /{}", event.getUser().getName(), event.getUser().getId(), event.getFullCommandName());
             pcf.COMMANDS.get(event.getName()).ifPresent(handler -> {
                 try {
@@ -70,12 +75,12 @@ public class PCFEventListener extends ListenerAdapter {
                     exceptionHandler.handleException(e, event);
                 }
             });
-        }).start();
+        });
     }
 
     @Override
     public void onButtonInteraction(@NotNull ButtonInteractionEvent event) {
-        threadFactory.newThread(() -> {
+        executor.execute(() -> {
             String customId = event.getButton().getCustomId();
             if (customId == null) return;
 
@@ -88,12 +93,12 @@ public class PCFEventListener extends ListenerAdapter {
                     exceptionHandler.handleException(e, event);
                 }
             });
-        }).start();
+        });
     }
 
     @Override
     public void onMessageContextInteraction(@NotNull MessageContextInteractionEvent event) {
-        threadFactory.newThread(() -> {
+        executor.execute(() -> {
             PCF.LOGGER.info("{} ({}) used message context command \"{}\"", event.getUser().getName(), event.getUser().getId(), event.getName());
             pcf.COMMANDS.get(event.getName()).ifPresent(handler -> {
                 try {
@@ -102,12 +107,12 @@ public class PCFEventListener extends ListenerAdapter {
                     exceptionHandler.handleException(e, event);
                 }
             });
-        }).start();
+        });
     }
 
     @Override
     public void onUserContextInteraction(@NotNull UserContextInteractionEvent event) {
-        threadFactory.newThread(() -> {
+        executor.execute(() -> {
             PCF.LOGGER.info("{} ({}) used user context command \"{}\"", event.getUser().getName(), event.getUser().getId(), event.getName());
             pcf.COMMANDS.get(event.getName()).ifPresent(handler -> {
                 try {
@@ -116,12 +121,12 @@ public class PCFEventListener extends ListenerAdapter {
                     exceptionHandler.handleException(e, event);
                 }
             });
-        }).start();
+        });
     }
 
     @Override
     public void onModalInteraction(@NotNull ModalInteractionEvent event) {
-        threadFactory.newThread(() -> {
+        executor.execute(() -> {
             PCF.LOGGER.info("{} ({}) used modal \"{}\"", event.getUser().getName(), event.getUser().getId(), event.getModalId());
             pcf.MODALS.getByID(event.getModalId()).ifPresent(handler -> {
                 try {
@@ -130,12 +135,12 @@ public class PCFEventListener extends ListenerAdapter {
                     exceptionHandler.handleException(e, event);
                 }
             });
-        }).start();
+        });
     }
 
     @Override
     public void onStringSelectInteraction(@NotNull StringSelectInteractionEvent event) {
-        threadFactory.newThread(() -> {
+        executor.execute(() -> {
             PCF.LOGGER.info("{} ({}) used string select \"{}\"", event.getUser().getName(), event.getUser().getId(), event.getSelectMenu().getCustomId());
             pcf.STRING_SELECT_MENUS.getByID(event.getSelectMenu().getCustomId()).ifPresent(handler -> {
                 try {
@@ -144,12 +149,12 @@ public class PCFEventListener extends ListenerAdapter {
                     exceptionHandler.handleException(e, event);
                 }
             });
-        }).start();
+        });
     }
 
     @Override
     public void onEntitySelectInteraction(@NotNull EntitySelectInteractionEvent event) {
-        threadFactory.newThread(() -> {
+        executor.execute(() -> {
             PCF.LOGGER.info("{} ({}) used entity select \"{}\"", event.getUser().getName(), event.getUser().getId(), event.getSelectMenu().getCustomId());
             pcf.ENTITY_SELECT_MENUS.getByID(event.getSelectMenu().getCustomId()).ifPresent(handler -> {
                 try {
@@ -158,6 +163,6 @@ public class PCFEventListener extends ListenerAdapter {
                     exceptionHandler.handleException(e, event);
                 }
             });
-        }).start();
+        });
     }
 }
