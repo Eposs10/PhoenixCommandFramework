@@ -21,10 +21,10 @@ jobs:
           cache: 'maven'
 
       - name: Run unit tests
-        run: mvn -B test
+        run: ./mvnw -B test
 
       - name: Build jar
-        run: mvn -B package -DskipTests
+        run: ./mvnw -B package -DskipTests
 
       - name: Upload jar artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
