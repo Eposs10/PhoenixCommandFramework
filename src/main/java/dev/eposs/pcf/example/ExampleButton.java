@@ -8,11 +8,11 @@ public class ExampleButton implements ButtonInteractionHandler {
 
     @Override
     public String getIdPrefix() {
-        return "";
+        return "example";
     }
 
     @Override
     public void execute(PCF pcf, ButtonInteractionEvent event) throws Exception {
-
+        event.reply("Hello World!").queue();
     }
 }
